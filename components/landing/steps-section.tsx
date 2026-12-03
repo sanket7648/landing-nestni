@@ -20,8 +20,8 @@ export function StepsSection() {
         </div>
         <div className="mt-10 space-y-8 lg:mt-14 lg:space-y-12">
           {steps.map(({ number, title, text, icon: Icon, animationSrc }) => (
-            <div key={number} className="grid min-w-0 grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.2fr)] lg:gap-10">
-              <article className="relative rounded-2xl border border-[#e5e7eb] bg-white p-6 sm:p-8">
+            <div key={number} className={`grid min-w-0 grid-cols-1 items-center gap-6 lg:gap-10 ${number === '02' ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]' : 'lg:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.2fr)]'}`}>
+              <article className={`relative rounded-2xl border border-[#e5e7eb] bg-white p-6 sm:p-8 ${number === '02' ? 'lg:order-2' : 'lg:order-1'}`}>
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs font-medium tracking-[0.12em] text-[#00a98f]">{number}</span>
                   <span className="flex size-10 items-center justify-center rounded-xl bg-[#e6f7f4] text-[#111111]">
@@ -31,7 +31,7 @@ export function StepsSection() {
                 <h3 className="mt-7 text-justify text-lg font-semibold tracking-[-0.035em] text-[#111111]">{title}</h3>
                 <p className="mt-2 text-justify text-sm leading-6 text-[#4b5563]">{text}</p>
               </article>
-              <div className="relative left-1/2 h-[619px] w-[calc(100vw-1rem)] -translate-x-1/2 min-[360px]:h-[706px] min-[375px]:h-[734px] min-[400px]:h-[785px] min-[480px]:h-[843px] sm:h-[843px] md:h-[843px] lg:left-auto lg:h-[504px] lg:w-full lg:translate-x-0 xl:h-[612px]">
+              <div className={`relative left-1/2 h-[619px] w-[calc(100vw-1rem)] -translate-x-1/2 min-[360px]:h-[706px] min-[375px]:h-[734px] min-[400px]:h-[785px] min-[480px]:h-[843px] sm:h-[843px] md:h-[843px] lg:left-auto lg:h-[504px] lg:w-full lg:translate-x-0 xl:h-[612px] ${number === '02' ? 'lg:order-1' : 'lg:order-2'}`}>
                 <iframe
                   src={animationSrc}
                   title={`${title} walkthrough`}
