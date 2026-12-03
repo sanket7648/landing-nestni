@@ -33,17 +33,20 @@ export const steps = [
     title: 'Add your homes',
     text: 'Enter the address, rooms, beds, rent amount, and availability. Upload photos and any documents you already have.',
     icon: Building2,
+    animationSrc: '/animations/propertylisting.html?embed=1',
   },
   {
     number: '02',
     title: 'Add & verify tenants',
     text: 'Save tenant details, upload documents, and verify identity using Aadhaar-based verification.',
     icon: ShieldCheck,
+    animationSrc: '/animations/onboarding.html?embed=1',
   },
   {
     number: '03',
     title: 'Track rent & vacant rooms',
     text: 'Know who has paid rent, whose rent is pending, and which rooms are vacant or occupied.',
     icon: WalletCards,
+    animationSrc: '/animations/renttracking.html?embed=1',
   },
 ]

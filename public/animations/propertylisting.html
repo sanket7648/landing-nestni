@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nestni — Interactive Property Listing Walkthrough</title>
+  <script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.dataset.animationEmbed = 'true';</script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            nestni: {
+              primary: '#0B6E5B',
+              primaryHover: '#085748',
+              mint: '#E8F6F3',
+              mintLight: '#F3FBF9',
+              mintBorder: '#B9E2D8',
+              dark: '#102A2E',
+              muted: '#4B666B',
+              coral: '#FF5A36',
+              amber: '#F59E0B',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F4FAF8;
+      color: #102A2E;
+      overflow-x: hidden;
+    }
+
+    html[data-animation-embed='true'],
+    html[data-animation-embed='true'] body {
+      background-color: transparent !important;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Pulsing highlight ring around active UI target */
+    @keyframes targetPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(255, 90, 54, 0.55), 0 0 0 3px rgba(255, 90, 54, 0.9);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(255, 90, 54, 0), 0 0 0 3px rgba(255, 90, 54, 0.9);
+      }
+    }
+
+    .target-highlight {
+      position: relative;
+      z-index: 20;
+      border-radius: 12px;
+      animation: targetPulse 1.7s infinite ease-in-out;
+      transition: all 0.3s ease;
+    }
+
+    @keyframes connectorFlow {
+      to { stroke-dashoffset: -14; }
+    }
+
+    .callout-connector {
+      animation: connectorFlow 1.1s linear infinite;
+    }
+
+    /* Screen transition */
+    @keyframes screenFadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes screenContentReveal {
+      from { transform: translateY(8px); }
+      to { transform: translateY(0); }
+    }
+    .screen-enter {
+      animation: screenFadeSlide 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .screen-enter > :first-child {
+      animation: screenContentReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .screen-enter > :last-child:not(:first-child) {
+      animation: screenContentReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .screen-enter,
+      .screen-enter > :first-child,
+      .screen-enter > :last-child:not(:first-child) {
+        animation: none;
+      }
+    }
+
+    /* Typing caret blink */
+    @keyframes blinkCaret {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .typing-caret::after {
+      content: '|';
+      color: #0B6E5B;
+      font-weight: 700;
+      margin-left: 1px;
+      animation: blinkCaret 0.8s infinite;
+    }
+
+    /* Keep phone scrolling available without a visible scrollbar that shifts the layout */
+    .phone-scroll {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .phone-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .callout-oval {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: max-content;
+      max-width: min(220px, calc(100vw - 56px));
+      min-height: 58px;
+      padding: 14px 22px 12px;
+      border: 2px dotted rgba(255, 255, 255, 0.95);
+      border-radius: 9999px;
+      background-color: var(--callout-fill);
+      filter: drop-shadow(0 3px 4px rgba(16, 42, 46, 0.24));
+    }
+
+    .callout-copy {
+      max-width: 100%;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .callout-connector {
+        animation: none;
+      }
+    }
+
+    /* Confetti / celebration float */
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .float-badge {
+      animation: floatBadge 2.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-nestni-primary selection:text-white flex items-center justify-center p-4 sm:p-6">
+
+  <!-- Minimal Centered Mobile Walkthrough & Steps Container -->
+  <main class="w-full max-w-2xl mx-auto flex flex-col items-center">
+    <div class="w-full relative overflow-visible flex flex-col items-center">
+
+      <!-- Simulated Mobile Device Frame -->
+      <div id="deviceFrame" class="relative mx-auto w-full max-w-[360px] bg-[#E8F6F3] rounded-[2rem] border-[6px] border-[#102A2E] shadow-2xl overflow-visible">
+        <!-- Top Speaker / Camera Notch Bar -->
+        <div class="bg-[#102A2E] h-5 rounded-t-[1.5rem] flex items-center justify-center">
+          <div class="w-16 h-1.5 bg-slate-700 rounded-full"></div>
+        </div>
+
+        <!-- Dynamic UI Screen Viewport -->
+        <div id="phoneViewport" class="relative bg-[#E8F6F3] min-h-[600px] max-h-[620px] overflow-y-auto phone-scroll rounded-b-[1.55rem] flex flex-col justify-between select-none">
+          <!-- Content injected dynamically by JS -->
+        </div>
+
+        <!-- Floating directional arrows and instructions, aligned 1:1 with the phone viewport -->
+        <div id="calloutOverlayLayer" class="pointer-events-none absolute left-0 right-0 top-5 bottom-0 z-30 overflow-hidden rounded-b-[1.55rem]">
+          <!-- Dynamic directional arrows & labels injected per step -->
+        </div>
+      </div>
+
+      <!-- Bottom Quick Scrub Dots under Phone -->
+      <div class="mt-4 flex items-center justify-center gap-1.5 flex-wrap" id="phoneStepDots">
+        <!-- Dots injected by JS -->
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // Complete 10-stage walkthrough data with target-linked messages
+    const walkthroughSteps = [
+      {
+        id: 1,
+        shortTitle: "Start Setup",
+        bannerTitle: "Tap '+ Add first property'",
+        bannerAction: "Launch the 5-step property wizard from Home",
+        arrows: [
+          {
+            label: "Tap '+ Add first property'",
+            sub: "Starts Step 1",
+            tone: "coral"
+          }
+        ]
+      },
+      {
+        id: 2,
+        shortTitle: "Property Details",
+        bannerTitle: "Enter Name & Address",
+        bannerAction: "Fill Property name, Address line 1, Locality & City",
+        arrows: [
+          {
+            label: "Enter Property Name",
+            sub: "e.g., Advant Complex",
+            tone: "coral"
+          },
+          {
+            label: "Click Continue",
+            sub: "Proceed to Step 2",
+            tone: "emerald"
+          }
+        ]
+      },
+      {
+        id: 3,
+        shortTitle: "Property Type",
+        bannerTitle: "Select 'Building'",
+        bannerAction: "Choose the matching asset category from the dropdown",
+        arrows: [
+          {
+            label: "Select 'Building'",
+            sub: "Or Apartment / PG / Villa",
+            tone: "coral"
+          }
+        ]
+      },
+      {
+        id: 4,
+        shortTitle: "Rental Mode",
+        bannerTitle: "Set Status to 'For rent'",
+        bannerAction: "Toggle 'Not rented' → 'For rent' if leased as a whole",
+        arrows: [
+          {
+            label: "Switch to 'For rent'",
+            sub: "Gets own tenant & rent",
+            tone: "coral"
+          }
+        ]
+      },
+      {
+        id: 5,
+        shortTitle: "Common Facilities",
+        bannerTitle: "Add Shared Amenities",
+        bannerAction: "Tap '+ Add' next to Common facilities",
+        arrows: [
+          {
+            label: "Tap '+ Add' Facilities",
+            sub: "Lift, Parking & more",
+            tone: "coral"
+          }
+        ]
+      },
+      {
+        id: 6,
+        shortTitle: "Configure Amenities",
+        bannerTitle: "Set Quantities & Done",
+        bannerAction: "Adjust Lift, Service lift & Parking counts, then tap Done",
+        arrows: [
+          {
+            label: "Adjust Counts (+/-)",
+            sub: "Lift, Service lift, Parking",
+            tone: "coral"
+          },
+          {
+            label: "Tap 'Done'",
+            sub: "Save amenities",
+            tone: "emerald"
+          }
+        ]
+      },
+      {
+        id: 7,
+        shortTitle: "Add Rental Spaces",
+        bannerTitle: "Bulk-Create Floors",
+        bannerAction: "Set Floor, count 5, prefix 'Floor' → Create 5 rental spaces",
+        arrows: [
+          {
+            label: "Enter Count & Prefix",
+            sub: "Generates Floor 1 → 5",
+            tone: "coral"
+          },
+          {
+            label: "Tap 'Create 5 spaces'",
+            sub: "Adds all floors at once",
+            tone: "emerald"
+          }
+        ]
+      },
+      {
+        id: 8,
+        shortTitle: "Monthly Charges",
+        bannerTitle: "Pick 'By meter' & Rate",
+        bannerAction: "Select 'By meter' (top-right), set ₹10/kWh + ₹100 base",
+        arrows: [
+          {
+            label: "Pick 'By meter' (Right)",
+            sub: "Top-right billing option",
+            tone: "coral"
+          },
+          {
+            label: "Enter Rate & Base",
+            sub: "₹10/kWh + ₹100/mo",
+            tone: "coral"
+          },
+          {
+            label: "Separate charges",
+            sub: "Keep rent & bills split",
+            tone: "emerald"
+          }
+        ]
+      },
+      {
+        id: 9,
+        shortTitle: "Rental Details",
+        bannerTitle: "Enter Monthly Rent",
+        bannerAction: "Set ₹15,000/mo & Deposit; preview ₹15,100 monthly bill",
+        arrows: [
+          {
+            label: "Enter ₹15,000 Rent",
+            sub: "Plus security deposit",
+            tone: "coral"
+          },
+          {
+            label: "Auto-Calculated Bill",
+            sub: "₹15,100 + metered use",
+            tone: "emerald"
+          }
+        ]
+      },
+      {
+        id: 10,
+        shortTitle: "Review & Finish",
+        bannerTitle: "Verify & Finish Setup",
+        bannerAction: "Check summary cards and tap 'Finish setup' to publish",
+        arrows: [
+          {
+            label: "Tap 'Finish setup'",
+            sub: "Publishes Advant Complex",
+            tone: "emerald"
+          }
+        ]
+      }
+    ];
+
+    let currentStepIndex = 0;
+    let isAutoPlaying = true;
+    let autoPlayTimer = null;
+    let typingTimer = null;
+    let showCompletedOverlay = false;
+    let activeAlignCallouts = null;
+
+    /**
+     * Measures an element's resting bounding box relative to #phoneViewport,
+     * completely immune to CSS transform entrance animations so callouts render immediately.
+     */
+    function getRectRelativeToContainer(el, container) {
+      let left = 0;
+      let top = 0;
+      let cur = el;
+      while (cur && cur !== container) {
+        left += cur.offsetLeft;
+        top += cur.offsetTop;
+        cur = cur.offsetParent;
+      }
+      if (container.contains(el)) {
+        left -= container.scrollLeft;
+        top -= container.scrollTop;
+      }
+      return {
+        left,
+        top,
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        right: left + el.offsetWidth,
+        bottom: top + el.offsetHeight
+      };
+    }
+
+    function renderCalloutArrows(step) {
+      const overlay = document.getElementById('calloutOverlayLayer');
+      if (!overlay) return;
+      if (showCompletedOverlay || !step.arrows || !step.arrows.length) {
+        overlay.innerHTML = '';
+        activeAlignCallouts = null;
+        return;
+      }
+
+      overlay.innerHTML = '<svg id="calloutConnectors" class="absolute inset-0 z-0 h-full w-full" aria-hidden="true"></svg>'
+        + step.arrows.map((a, index) => {
+          const isCoral = a.tone === 'coral';
+          return `
+            <div data-callout-index="${index}" class="callout-oval absolute left-0 top-0 z-10 text-white text-center" style="--callout-fill: ${isCoral ? '#b85f28' : '#183147'}">
+              <div class="callout-copy relative z-10">
+                <p class="text-[11px] font-bold leading-tight">${a.label}</p>
+                <p class="text-[10px] opacity-90 leading-tight mt-0.5">${a.sub}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      const callouts = [...overlay.querySelectorAll('[data-callout-index]')];
+      const targets = [...document.querySelectorAll('#phoneViewport .target-highlight')];
+
+      const alignCallouts = () => {
+        const viewport = document.getElementById('phoneViewport');
+        const connectorSvg = overlay.querySelector('#calloutConnectors');
+        if (!viewport || !connectorSvg) return;
+
+        const overlayW = overlay.clientWidth;
+        const overlayH = overlay.clientHeight;
+        const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+        if (step.id === 2
+          && overlayW < callouts.reduce((total, callout) => total + callout.offsetWidth, 0) + 24) {
+          callouts.forEach((callout) => {
+            callout.style.width = 'calc((100% - 24px) / 2)';
+          });
+        }
+
+        let headerBluePlacement = null;
+        if ((step.id === 7 || step.id === 9) && callouts.length > 1) {
+          const titleText = step.id === 7 ? 'Property structure' : 'Rental details';
+          const titleElement = [...viewport.querySelectorAll('span')]
+            .find((element) => element.textContent.trim() === titleText);
+          const appTitle = [...viewport.querySelectorAll('span')]
+            .find((element) => element.textContent.trim() === 'Add Property');
+          if (titleElement && appTitle) {
+            const header = titleElement.parentElement.parentElement.parentElement;
+            const closeIcon = header.children[0].lastElementChild;
+            const stepIcon = header.children[1].lastElementChild;
+            const labelRight = Math.max(
+              getRectRelativeToContainer(titleElement, viewport).right,
+              getRectRelativeToContainer(appTitle, viewport).right
+            ) + 6;
+            const iconLeft = Math.min(
+              getRectRelativeToContainer(closeIcon, viewport).left,
+              getRectRelativeToContainer(stepIcon, viewport).left
+            ) - 6;
+            const headerWidth = iconLeft - labelRight;
+            if (headerWidth >= 95) {
+              const calloutWidth = callouts[1].offsetWidth;
+              callouts[1].style.width = `${Math.min(headerWidth, calloutWidth)}px`;
+              callouts[1].style.padding = '8px';
+              headerBluePlacement = { left: labelRight, top: 6 };
+            }
+          }
+        }
+
+        const hasArea = (rect) => rect.width > 0 && rect.height > 0
+          && rect.right > 0 && rect.left < overlayW
+          && rect.bottom > 0 && rect.top < overlayH;
+
+        const textAndControlElements = [...viewport.querySelectorAll('*')].filter((element) => {
+          const hasOwnText = element.children.length === 0 && element.textContent.trim();
+          const isControl = element.matches('button, input, select, textarea, [role="button"], label, h1, h2, h3, p');
+          return hasOwnText || isControl;
+        });
+
+        const obstacles = textAndControlElements
+          .map((element) => {
+            const rect = getRectRelativeToContainer(element, viewport);
+            const weight = element.matches('button, input, select, textarea, [role="button"]') ? 1000 : 20;
+            return { rect, weight };
+          })
+          .filter(({ rect }) => hasArea(rect));
+
+        targets.forEach((target) => {
+          const rect = getRectRelativeToContainer(target, viewport);
+          if (hasArea(rect)) obstacles.push({ rect, weight: 1000 });
+        });
+
+        const occupiedClouds = [];
+        const connectorPaths = [];
+        const overlapArea = (a, b) => {
+          const width = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+          const height = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+          return width * height;
+        };
+
+        callouts.forEach((callout, index) => {
+          const target = targets[index];
+          if (!target || !overlay.contains(callout)) return;
+
+          const targetRect = getRectRelativeToContainer(target, viewport);
+          const cw = callout.offsetWidth;
+          const ch = callout.offsetHeight;
+          const maxLeft = Math.max(6, overlayW - cw - 6);
+          const maxTop = Math.max(6, overlayH - ch - 6);
+          const targetCenterX = clamp(targetRect.left + targetRect.width / 2, 0, overlayW);
+          const targetCenterY = clamp(targetRect.top + targetRect.height / 2, 0, overlayH);
+
+          const candidateLefts = callouts.length > 1
+            ? [...new Set([6, maxLeft])]
+            : [...new Set([6, maxLeft / 2 + 3, maxLeft])];
+          const candidateTops = [];
+          for (let top = 6; top <= maxTop; top += 16) {
+            candidateTops.push(top);
+          }
+          candidateTops.push(maxTop, clamp(targetCenterY - ch / 2, 6, maxTop));
+
+          let bestCandidate = { left: 6, top: 6, score: Infinity };
+          candidateTops.forEach((top) => candidateLefts.forEach((left) => {
+            const candidate = { left, top, right: left + cw, bottom: top + ch };
+            const area = cw * ch;
+            let score = Math.hypot(left + cw / 2 - targetCenterX, top + ch / 2 - targetCenterY)
+              / Math.hypot(overlayW, overlayH);
+            obstacles.forEach(({ rect, weight }) => {
+              score += (overlapArea(candidate, rect) / area) * weight * 20;
+            });
+            occupiedClouds.forEach((cloud) => {
+              score += (overlapArea(candidate, cloud) / area) * 100;
+            });
+            if (score < bestCandidate.score) bestCandidate = { left, top, score };
+          }));
+
+          if (step.id === 1 && index === 0) {
+            const brand = viewport.querySelector('img[alt="Nestni logo"]');
+            if (brand) {
+              const brandRect = getRectRelativeToContainer(brand.parentElement, viewport);
+              const clearTop = brandRect.bottom + 8;
+              bestCandidate.top = clamp(Math.max(bestCandidate.top, clearTop), 6, maxTop);
+            }
+          } else if (step.id === 6) {
+            const offset = overlayW < 300 ? 6 : 14;
+            bestCandidate.top = clamp(bestCandidate.top + (index === 0 ? offset : -offset), 6, maxTop);
+          } else if (step.id === 3 && index === 0) {
+            const dropdownRect = getRectRelativeToContainer(target.parentElement, viewport);
+            bestCandidate.left = clamp(targetCenterX - cw / 2, 6, maxLeft);
+            bestCandidate.top = clamp(dropdownRect.bottom + 12, 6, maxTop);
+          } else if (step.id === 2 && index === 1) {
+            const firstCallout = callouts[0];
+            if (overlayW >= firstCallout.offsetWidth + cw + 24) {
+              bestCandidate.left = maxLeft;
+              bestCandidate.top = parseFloat(firstCallout.style.top);
+            }
+          } else if (headerBluePlacement && index === 1) {
+            bestCandidate.left = headerBluePlacement.left;
+            bestCandidate.top = headerBluePlacement.top;
+          } else if (step.id === 10 && index === 0) {
+            const chargesLabel = [...viewport.querySelectorAll('span')]
+              .find((element) => element.textContent.trim() === 'Separate charges');
+            if (chargesLabel) {
+              const chargesRect = getRectRelativeToContainer(chargesLabel.parentElement, viewport);
+              bestCandidate.top = clamp(chargesRect.bottom + 12, 6, maxTop);
+            }
+            bestCandidate.left = clamp(targetCenterX - cw / 2, 6, maxLeft);
+          }
+
+          callout.style.left = `${bestCandidate.left}px`;
+          callout.style.top = `${bestCandidate.top}px`;
+          callout.style.bottom = 'auto';
+
+          occupiedClouds.push({
+            left: bestCandidate.left,
+            top: bestCandidate.top,
+            right: bestCandidate.left + cw,
+            bottom: bestCandidate.top + ch
+          });
+
+          const dx = targetCenterX - (bestCandidate.left + cw / 2);
+          const dy = targetCenterY - (bestCandidate.top + ch / 2);
+          const targetVisible = {
+            left: clamp(targetRect.left, 0, overlayW),
+            right: clamp(targetRect.right, 0, overlayW),
+            top: clamp(targetRect.top, 0, overlayH),
+            bottom: clamp(targetRect.bottom, 0, overlayH)
+          };
+
+          // 5px outer margin so the arrowhead touches the outer border of the highlight ring without entering the box
+          const borderOutset = 5;
+          let startX, startY, endX, endY;
+          const headerBlueArrow = headerBluePlacement && index === 1;
+
+          if (headerBlueArrow) {
+            startX = bestCandidate.left + cw - 18;
+            startY = bestCandidate.top + ch;
+            endX = clamp(targetVisible.right - 10, targetVisible.left, targetVisible.right);
+            endY = clamp(targetVisible.top - borderOutset, 4, overlayH - 4);
+          } else if (Math.abs(dx) >= Math.abs(dy)) {
+            const towardRight = dx > 0;
+            startX = bestCandidate.left + (towardRight ? cw : 0);
+            startY = bestCandidate.top + ch / 2;
+            endX = clamp(towardRight ? targetVisible.left - borderOutset : targetVisible.right + borderOutset, 4, overlayW - 4);
+            endY = clamp(targetCenterY, targetVisible.top, targetVisible.bottom);
+          } else {
+            const towardBottom = dy > 0;
+            startX = bestCandidate.left + cw / 2;
+            startY = bestCandidate.top + (towardBottom ? ch : 0);
+            endX = clamp(targetCenterX, targetVisible.left, targetVisible.right);
+            endY = clamp(towardBottom ? targetVisible.top - borderOutset : targetVisible.bottom + borderOutset, 4, overlayH - 4);
+          }
+
+          const lineX = endX - startX;
+          const lineY = endY - startY;
+          const lineLength = Math.max(1, Math.hypot(lineX, lineY));
+          const curveOffset = step.id === 6
+            ? Math.min(96, Math.max(48, lineLength * 0.42))
+            : headerBlueArrow
+              ? Math.min(60, Math.max(32, lineLength * 0.2))
+            : step.id === 2 && index === 1
+              ? Math.min(80, Math.max(42, lineLength * 0.42))
+            : Math.min(80, Math.max(32, lineLength * 0.35));
+          const curveDirection = step.id === 6 && index === 1 ? -1 : 1;
+          const normalX = (-lineY / lineLength) * curveOffset * curveDirection;
+          const normalY = (lineX / lineLength) * curveOffset * curveDirection;
+          const controlX = headerBlueArrow
+            ? clamp(Math.max(startX, endX) + 24, 4, overlayW - 4)
+            : clamp((startX + endX) / 2 + normalX, 4, overlayW - 4);
+          const middleY = (startY + endY) / 2;
+          const curvesUpward = step.id === 3 && index === 0;
+          const curvesDownward = (step.id === 10 && index === 0) || headerBlueArrow;
+          const controlY = clamp(curvesUpward
+            ? Math.min(middleY + normalY, middleY - Math.min(36, Math.abs(lineY) * 0.45))
+            : curvesDownward
+              ? Math.max(middleY + normalY, middleY + Math.min(30, Math.abs(lineY) * 0.4))
+            : middleY + normalY, 4, overlayH - 4);
+
+          const color = step.arrows[index].tone === 'coral' ? '#b85f28' : '#183147';
+          const path = `M ${startX.toFixed(1)} ${startY.toFixed(1)} Q ${controlX.toFixed(1)} ${controlY.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`;
+          connectorPaths.push(`
+            <defs>
+              <marker id="callout-arrow-${index}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M1 1L7 4L1 7" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+            </defs>
+            <path class="callout-connector" d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-dasharray="0.1 6" stroke-linecap="round" marker-end="url(#callout-arrow-${index})"/>
+          `);
+        });
+
+        connectorSvg.setAttribute('viewBox', `0 0 ${overlayW} ${overlayH}`);
+        connectorSvg.innerHTML = connectorPaths.join('');
+      };
+
+      activeAlignCallouts = alignCallouts;
+
+      // Render immediately on the very next paint frame (zero delay)
+      requestAnimationFrame(() => {
+        if (overlay.isConnected && activeAlignCallouts === alignCallouts) {
+          alignCallouts();
+        }
+      });
+
+      const viewport = document.getElementById('phoneViewport');
+      if (viewport && !viewport.dataset.calloutReflowAttached) {
+        viewport.dataset.calloutReflowAttached = 'true';
+        const handleReflow = () => {
+          if (typeof activeAlignCallouts === 'function') activeAlignCallouts();
+        };
+        viewport.addEventListener('scroll', handleReflow, { passive: true });
+        window.addEventListener('resize', handleReflow);
+      }
+    }
+
+    function renderDetailCard(step) {
+      const card = document.getElementById('stepDetailCard');
+      if (!card) return;
+    }
+
+    function animateTypingText(elementId, fullText, speed = 42) {
+      if (typingTimer) clearInterval(typingTimer);
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.textContent = '';
+      el.classList.add('typing-caret');
+      let idx = 0;
+      typingTimer = setInterval(() => {
+        if (idx < fullText.length) {
+          el.textContent += fullText.charAt(idx);
+          idx++;
+        } else {
+          clearInterval(typingTimer);
+          el.classList.remove('typing-caret');
+        }
+      }, speed);
+    }
+
+    function renderWizardHeader(stepNum, title, nextNum) {
+      return `
+        <div class="bg-[#E8F6F3] px-4 pt-3 pb-2.5 border-b border-[#CBE7DF]">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2 text-[#102A2E] font-bold text-sm">
+              <svg class="w-4 h-4 text-[#0B6E5B]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+              <span>Add Property</span>
+            </div>
+            <span class="text-[#0B6E5B] text-base leading-none font-semibold">✕</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-[#0B6E5B] text-white text-xs font-bold flex items-center justify-center">${stepNum}</span>
+              <span class="text-xs font-semibold text-[#102A2E]">${title}</span>
+            </div>
+            ${nextNum ? `<span class="w-7 h-7 rounded-full border border-[#8FC7B8] text-[#0B6E5B] text-xs font-semibold flex items-center justify-center bg-white/60">${nextNum}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWizardFooter(showBack = true, primaryText = 'Continue', primaryAction = 'nextStep()', highlightPrimary = false) {
+      return `
+        <div class="bg-[#E8F6F3] px-4 py-3 border-t border-[#CBE7DF] flex items-center justify-between mt-auto">
+          <div class="flex items-center gap-3">
+            ${showBack ? `<button onclick="prevStep()" class="px-3 py-2 rounded-xl border border-[#B9E2D8] bg-white text-xs font-semibold text-[#102A2E] cursor-pointer">Back</button>` : ''}
+            <span class="text-xs font-medium text-[#5A7579]">Save draft</span>
+          </div>
+          <button onclick="${primaryAction}" class="px-4 py-2 rounded-xl bg-[#0B6E5B] hover:bg-[#085748] text-white text-xs font-bold shadow-sm transition cursor-pointer ${highlightPrimary ? 'target-highlight' : ''}">
+            ${primaryText}
+          </button>
+        </div>
+      `;
+    }
+
+    function renderPhoneScreen(index) {
+      const vp = document.getElementById('phoneViewport');
+      if (!vp) return;
+      if (typingTimer) clearInterval(typingTimer);
+      vp.scrollTop = 0;
+
+      if (index === 0) {
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between min-h-[600px]">
+            <div>
+              <div class="bg-[#E8F6F3] px-4 py-3 border-b border-[#CBE7DF] flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-[#102A2E] text-base">☰</span>
+                  <div class="flex items-center gap-1.5">
+                    <img src="/nestni-logo-light-theme.png" alt="Nestni logo" class="w-6 h-6 object-contain">
+                    <span class="font-display font-extrabold text-base text-[#102A2E]">Nest<span class="text-[#0B6E5B]">ni</span></span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 bg-white px-2.5 py-1 rounded-full border border-[#CBE7DF]">
+                  <span class="text-xs">🔔</span>
+                  <span class="w-6 h-6 rounded-full bg-[#0B6E5B] text-white text-[11px] font-bold flex items-center justify-center">O</span>
+                </div>
+              </div>
+
+              <div class="p-4 space-y-3.5">
+                <div class="bg-white rounded-2xl p-4 border border-[#CBE7DF] shadow-xs">
+                  <p class="text-[11px] font-semibold text-[#4B666B]">Portfolio setup</p>
+                  <h2 class="text-xl font-extrabold text-[#102A2E] mt-0.5">Welcome, Owner</h2>
+                  <p class="text-xs text-[#4B666B] mt-1 leading-relaxed">Add your first property to start managing rent, tenants, and maintenance.</p>
+                  <button onclick="nextStep()" class="target-highlight mt-3.5 w-full py-2.5 rounded-xl bg-[#0B6E5B] hover:bg-[#085748] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                    <span class="text-base leading-none">+</span> Add first property
+                  </button>
+                  <div class="grid grid-cols-2 gap-3 mt-3.5 pt-3 border-t border-[#E8F6F3]">
+                    <div>
+                      <p class="text-[11px] text-[#4B666B]">Plan</p>
+                      <p class="text-sm font-extrabold text-[#102A2E]">Free</p>
+                    </div>
+                    <div>
+                      <p class="text-[11px] text-[#4B666B]">Wallet</p>
+                      <p class="text-sm font-extrabold text-[#102A2E]">0</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 border border-[#CBE7DF] shadow-xs">
+                  <h3 class="text-sm font-extrabold text-[#102A2E] mb-2.5">Next steps</h3>
+                  <div class="space-y-2.5">
+                    <div class="p-2.5 rounded-xl border border-[#CBE7DF] bg-[#F3FBF9] flex items-start gap-2.5">
+                      <span class="w-6 h-6 rounded-full bg-[#E8F6F3] text-[#0B6E5B] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                      <div>
+                        <p class="text-xs font-bold text-[#102A2E]">Add first property</p>
+                        <p class="text-[11px] text-[#4B666B]">Create the property record and address.</p>
+                        <span class="text-[11px] font-bold text-[#0B6E5B] mt-0.5 inline-block">Start</span>
+                      </div>
+                    </div>
+                    <div class="p-2.5 rounded-xl border border-[#E8F6F3] flex items-start gap-2.5 opacity-75">
+                      <span class="w-6 h-6 rounded-full bg-[#F3FBF9] text-[#4B666B] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                      <div>
+                        <p class="text-xs font-bold text-[#102A2E]">Choose rental structure</p>
+                        <p class="text-[11px] text-[#4B666B]">Set how this property will be rented.</p>
+                      </div>
+                    </div>
+                    <div class="p-2.5 rounded-xl border border-[#E8F6F3] flex items-start gap-2.5 opacity-75">
+                      <span class="w-6 h-6 rounded-full bg-[#F3FBF9] text-[#4B666B] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                      <div>
+                        <p class="text-xs font-bold text-[#102A2E]">Onboard tenant</p>
+                        <p class="text-[11px] text-[#4B666B]">Send access after the rental space exists.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (index === 1) {
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between min-h-[600px]">
+            <div>
+              ${renderWizardHeader(1, 'Property details', 2)}
+              <div class="p-4 space-y-3">
+                <div>
+                  <h2 class="text-base font-extrabold text-[#102A2E]">Where is your property?</h2>
+                  <p class="text-[11px] text-[#4B666B]">Start with its name, type and address.</p>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Property name <span class="text-red-500">*</span></label>
+                  <div class="target-highlight bg-white border-2 border-[#0B6E5B] rounded-xl px-3 py-2 text-xs font-semibold text-[#102A2E] min-h-[36px] flex items-center">
+                    <span id="typedPropName">Advant Complex</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Property type <span class="text-red-500">*</span></label>
+                  <div onclick="nextStep()" class="bg-white border border-[#B9E2D8] rounded-xl px-3 py-2 text-xs text-[#4B666B] flex items-center justify-between cursor-pointer">
+                    <span>Choose property type</span>
+                    <span>⌄</span>
+                  </div>
+                </div>
+
+                <p class="text-xs font-extrabold text-[#102A2E] pt-1">Property address</p>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Address line 1 <span class="text-red-500">*</span></label>
+                  <div class="bg-white border border-[#B9E2D8] rounded-xl px-3 py-2 text-xs text-[#102A2E]">Plot 7, Sector 49</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Locality</label>
+                    <div class="bg-white border border-[#B9E2D8] rounded-xl px-3 py-2 text-xs text-[#102A2E]">Sector 49</div>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">City</label>
+                    <div class="bg-white border border-[#B9E2D8] rounded-xl px-3 py-2 text-xs text-[#102A2E]">Gurugram</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderWizardFooter(false, 'Continue', 'nextStep()', true)}
+          </div>
+        `;
+        animateTypingText('typedPropName', 'Advant Complex', 55);
+      } else if (index === 2) {
+        const types = ['Building', 'Apartment', 'PG / Hostel', 'Villa', 'House'];
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between min-h-[600px]">
+            <div>
+              ${renderWizardHeader(1, 'Property details', 2)}
+              <div class="p-4 space-y-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Property name <span class="text-red-500">*</span></label>
+                  <div class="bg-white border border-[#B9E2D8] rounded-xl px-3 py-2 text-xs font-semibold text-[#102A2E]">Advant Complex</div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Property type <span class="text-red-500">*</span></label>
+                  <div class="bg-white border-2 border-[#0B6E5B] rounded-xl px-3 py-2 text-xs font-semibold text-[#102A2E] flex items-center justify-between">
+                    <span>Choose property type</span>
+                    <span>⌃</span>
+                  </div>
+                  <div class="mt-1.5 bg-white rounded-2xl border border-[#B9E2D8] shadow-lg overflow-hidden divide-y divide-[#F3FBF9]">
+                    ${types.map((t, i) => `
+                      <div onclick="nextStep()" class="px-3.5 py-2.5 text-xs flex items-center justify-between cursor-pointer ${i === 0 ? 'target-highlight bg-[#E8F6F3] font-bold text-[#0B6E5B]' : 'text-[#102A2E] hover:bg-[#F3FBF9]'}">
+                        <span>${t}</span>
+                        ${i === 0 ? '<span class="text-[11px] font-extrabold">✓ Selected</span>' : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderWizardFooter(false, 'Continue', 'nextStep()', false)}
+          </div>
+        `;
+      } else if (index === 3) {
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between min-h-[600px]">
+            <div>
+              ${renderWizardHeader(2, 'Property structure', 3)}
+              <div class="p-4 space-y-3">
+                <div class="bg-white border border-[#B9E2D8] rounded-xl px-3 py-2 flex items-center justify-between text-xs shadow-xs">
+                  <span class="text-[#102A2E]">Advant Complex: <strong class="text-[#0B6E5B]">rented as a whole.</strong></span>
+                  <span class="font-bold text-[#0B6E5B]">Undo</span>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 border border-[#B9E2D8] shadow-xs">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-9 h-9 rounded-xl bg-[#E8F6F3] text-[#0B6E5B] flex items-center justify-center font-bold">🏢</div>
+                      <div>
+                        <p class="text-xs font-extrabold text-[#102A2E]">Advant Complex</p>
+                        <p class="text-[11px] text-[#4B666B]">Building</p>
+                      </div>
+                    </div>
+                    <span class="text-[#4B666B]">•••</span>
+                  </div>
+                  <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-[#F3FBF9] text-[11px]">
+                    <span class="text-[#4B666B]"><strong>0</strong> rental spaces &nbsp; <strong>1</strong> rentals</span>
+                    <span class="target-highlight px-2 py-0.5 rounded-lg bg-[#E8F6F3] font-bold text-[#0B6E5B]">For rent ⌄</span>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3 border-2 border-[#0B6E5B] shadow-md space-y-2">
+                  <p class="text-xs font-extrabold text-[#102A2E]">How is Advant Complex rented?</p>
+                  <div class="p-2.5 rounded-xl bg-[#E8F6F3] border border-[#0B6E5B]/30">
+                    <p class="text-xs font-bold text-[#0B6E5B]">✓ For rent</p>
+                    <p class="text-[11px] text-[#4B666B] ml-3.5">Gets its own tenant and rent.</p>
+                  </div>
+                  <div class="p-2.5 rounded-xl">
+                    <p class="text-xs font-semibold text-[#102A2E]">Not rented</p>
+                    <p class="text-[11px] text-[#4B666B]">No tenant of its own.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderWizardFooter(true, 'Continue', 'nextStep()', false)}
+          </div>
+        `;
+      } else if (index === 4) {
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between min-h-[600px]">
+            <div>
+              ${renderWizardHeader(2, 'Property structure', 3)}
+              <div class="p-4 space-y-3.5">
+                <div class="bg-white rounded-2xl p-3.5 border border-[#B9E2D8] shadow-xs">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-9 h-9 rounded-xl bg-[#E8F6F3] text-[#0B6E5B] flex items-center justify-center font-bold">🏢</div>
+                      <div>
+                        <p class="text-xs font-extrabold text-[#102A2E]">Advant Complex</p>
+                        <p class="text-[11px] text-[#4B666B]">Building</p>
+                      </div>
+                    </div>
+                    <span class="text-[#4B666B]">•••</span>
+                  </div>
+                  <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-[#F3FBF9] text-[11px]">
+                    <span class="text-[#4B666B]"><strong>0</strong> rental spaces &nbsp; <strong>1</strong> rentals</span>
+                    <span class="font-bold text-[#0B6E5B]">For rent ⌄</span>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-2xl px-3.5 py-3 border border-[#B9E2D8] flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-[#102A2E]">⊞ Common facilities</span>
+                  <button onclick="nextStep()" class="target-highlight px-2.5 py-1 rounded-lg bg-[#E8F6F3] text-[#0B6E5B] text-xs font-bold cursor-pointer">+ Add</button>
+                </div>
+
+                <div class="bg-white/70 rounded-2xl p-5 border border-dashed border-[#8FC7B8] text-center space-y-2">
+                  <p class="text-xs font-extrabold text-[#102A2E]">No rental spaces yet</p>
+                  <p class="text-[11px] text-[#4B666B]">Add a level, room or other available rental space.</p>
+                  <div class="inline-block px-3.5 py-2 rounded-xl border border-dashed border-[#0B6E5B] text-xs font-bold text-[#0B6E5B]">
+                    + Add level or area
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderWizardFooter(true, 'Continue', 'nextStep()', false)}
+          </div>
+        `;
+      } else if (index === 5) {
+        const facilities = ['Lift', 'Service lift', 'Parking'];
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between min-h-[600px]">
+            <div>
+              ${renderWizardHeader(2, 'Common facilities', null)}
+              <div class="p-4 space-y-3">
+                <div class="bg-white border border-[#B9E2D8] rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                  <span>3 items added. <strong class="text-[#0B6E5B]">Undo</strong></span>
+                  <span class="text-[#4B666B]">✕</span>
+                </div>
+
+                <div>
+                  <h2 class="text-base font-extrabold text-[#102A2E]">Common facilities</h2>
+                  <p class="text-[11px] text-[#4B666B]">These facilities belong to the whole property.</p>
+                </div>
+
+                <div class="w-full py-2.5 rounded-xl border border-dashed border-[#0B6E5B] bg-white/70 text-center text-xs font-bold text-[#0B6E5B]">
+                  + Add facility
+                </div>
+
+                <p class="text-[11px] font-bold text-[#4B666B]">Included</p>
+                <div class="target-highlight bg-white rounded-2xl border border-[#B9E2D8] divide-y divide-[#F3FBF9]">
+                  ${facilities.map(f => `
+                    <div class="px-3.5 py-2.5 flex items-center justify-between text-xs">
+                      <span class="font-semibold text-[#102A2E]">${f}</span>
+                      <div class="flex items-center gap-2.5">
+                        <span class="w-5 h-5 rounded-md bg-[#F3FBF9] flex items-center justify-center font-bold text-[#4B666B]">−</span>
+                        <span class="font-bold text-[#102A2E]">1</span>
+                        <span class="w-5 h-5 rounded-md bg-[#F3FBF9] flex items-center justify-center font-bold text-[#0B6E5B]">+</span>
+                        <span class="text-red-500 text-[11px]">🗑</span>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+            ${renderWizardFooter(true, '✓ Done', 'nextStep()', true)}
+          </div>
+        `;
+      } else if (index === 6) {
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between min-h-[600px]">
+            <div>
+              ${renderWizardHeader(2, 'Property structure', 3)}
+              <div class="p-3.5">
+                <div class="bg-white rounded-2xl p-4 border-2 border-[#0B6E5B] shadow-xl space-y-3">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h3 class="text-sm font-extrabold text-[#102A2E]">Add rental spaces</h3>
+                      <p class="text-[11px] text-[#4B666B]">Advant Complex</p>
+                    </div>
+                    <span class="text-xs text-[#4B666B]">✕</span>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Rental space type</label>
+                    <div class="border border-[#B9E2D8] rounded-xl px-3 py-2 text-xs font-semibold text-[#102A2E] flex justify-between">
+                      <span>Floor</span>
+                      <span>⌄</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Number of rental spaces <span class="text-red-500">*</span></label>
+                    <div class="target-highlight border-2 border-[#0B6E5B] rounded-xl px-3 py-2 text-xs font-extrabold text-[#102A2E]">5</div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Name prefix <span class="text-red-500">*</span></label>
+                      <div class="border border-[#B9E2D8] rounded-xl px-3 py-2 text-xs text-[#102A2E]">Floor</div>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Start number <span class="text-red-500">*</span></label>
+                      <div class="border border-[#B9E2D8] rounded-xl px-3 py-2 text-xs text-[#102A2E]">1</div>
+                    </div>
+                  </div>
+
+                  <div class="bg-[#E8F6F3] rounded-xl px-3 py-2 text-xs font-bold text-[#0B6E5B]">
+                    Floor 1 → Floor 5
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button class="py-2 rounded-xl border border-[#B9E2D8] text-xs font-bold text-[#102A2E]">Cancel</button>
+                    <button onclick="nextStep()" class="target-highlight py-2 rounded-xl bg-[#0B6E5B] text-white text-xs font-bold cursor-pointer">Create 5 rental spaces</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderWizardFooter(true, 'Continue', 'nextStep()', false)}
+          </div>
+        `;
+      } else if (index === 7) {
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between min-h-[600px]">
+            <div>
+              ${renderWizardHeader(3, 'Monthly charges', 4)}
+              <div class="p-4 space-y-3">
+                <div class="flex items-center gap-1.5">
+                  <h2 class="text-base font-extrabold text-[#102A2E]">Charges besides rent</h2>
+                  <span class="text-xs text-[#4B666B]">ⓘ</span>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 border border-[#B9E2D8] space-y-3 shadow-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-[#102A2E]">⚡ Electricity</span>
+                    <span class="text-xs text-[#4B666B]">⌃ &nbsp; ✕</span>
+                  </div>
+
+                  <div>
+                    <p class="text-[11px] font-bold text-[#102A2E] mb-1.5">How tenants pay</p>
+                    <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                      <div class="border border-[#E8F6F3] rounded-xl px-2.5 py-2 text-[#4B666B]">○ Fixed monthly</div>
+                      <div class="target-highlight border-2 border-[#0B6E5B] bg-[#E8F6F3] rounded-xl px-2.5 py-2 font-bold text-[#0B6E5B]">◉ By meter</div>
+                      <div class="border border-[#E8F6F3] rounded-xl px-2.5 py-2 text-[#4B666B]">○ Included in rent</div>
+                      <div class="border border-[#E8F6F3] rounded-xl px-2.5 py-2 text-[#4B666B]">○ Tenant pays directly</div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Rate <span class="text-red-500">*</span></label>
+                    <div class="target-highlight border border-[#B9E2D8] rounded-xl px-3 py-1.5 text-xs flex items-center justify-between">
+                      <span class="font-bold text-[#102A2E]">₹ 10</span>
+                      <span class="text-[#4B666B]">per kWh ⌄</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Base charge (optional)</label>
+                    <div class="border border-[#B9E2D8] rounded-xl px-3 py-1.5 text-xs flex items-center justify-between">
+                      <span class="font-bold text-[#102A2E]">₹ 100</span>
+                      <span class="text-[#4B666B]">/ month</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <p class="text-[11px] font-bold text-[#102A2E] mb-1.5">Monthly bill</p>
+                  <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <div class="target-highlight border-2 border-[#0B6E5B] bg-[#E8F6F3] rounded-xl px-2.5 py-2 font-bold text-[#0B6E5B]">◉ Separate charges</div>
+                    <div class="border border-[#B9E2D8] bg-white rounded-xl px-2.5 py-2 text-[#4B666B]">○ Combine rent & fixed</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderWizardFooter(true, 'Continue', 'nextStep()', false)}
+          </div>
+        `;
+      } else if (index === 8) {
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between min-h-[600px]">
+            <div>
+              ${renderWizardHeader(4, 'Rental details', 5)}
+              <div class="p-4 space-y-3">
+                <div>
+                  <h2 class="text-base font-extrabold text-[#102A2E]">How much is the rent?</h2>
+                  <p class="text-[11px] text-[#4B666B]">Each monthly bill already includes your charges.</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 border border-[#B9E2D8] space-y-3 shadow-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-[#102A2E]">🏢 Advant Complex</span>
+                    <span class="text-xs font-bold text-[#0B6E5B]">₹15,000/month ⌃</span>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Monthly rent <span class="text-red-500">*</span></label>
+                    <div class="target-highlight border-2 border-[#0B6E5B] rounded-xl px-3 py-2 text-xs flex items-center justify-between">
+                      <span class="font-extrabold text-[#102A2E]">₹ 15000</span>
+                      <span class="text-[#4B666B]">/ month</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Security deposit <span class="text-red-500">*</span></label>
+                    <div class="border border-[#B9E2D8] rounded-xl px-3 py-2 text-xs text-[#102A2E] flex items-center justify-between">
+                      <span>No deposit</span>
+                      <span>⌄</span>
+                    </div>
+                  </div>
+
+                  <div class="target-highlight pt-2.5 border-t border-[#E8F6F3] bg-[#F3FBF9] rounded-xl p-2.5">
+                    <p class="text-[11px] text-[#4B666B]">Monthly bill</p>
+                    <p class="text-base font-extrabold text-[#102A2E]">₹15,100</p>
+                    <p class="text-[10px] text-[#4B666B]">Plus metered usage • Electricity ₹10/kWh + ₹100 base</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderWizardFooter(true, 'Continue', 'nextStep()', false)}
+          </div>
+        `;
+      } else if (index === 9) {
+        if (!showCompletedOverlay) {
+          vp.innerHTML = `
+            <div class="screen-enter flex flex-col justify-between min-h-[600px]">
+              <div>
+                ${renderWizardHeader(5, 'Review & save', null)}
+                <div class="p-4 space-y-2.5">
+                  <div>
+                    <h2 class="text-base font-extrabold text-[#102A2E]">Review & save</h2>
+                    <p class="text-[11px] text-[#4B666B]">Check your property before finishing setup.</p>
+                  </div>
+
+                  <div class="bg-white rounded-2xl p-3 border border-[#B9E2D8] space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold text-[#102A2E]">🏢 Advant Complex</span>
+                      <span class="text-[11px] font-bold text-[#0B6E5B]">Edit property details</span>
+                    </div>
+                    <p class="text-[11px] text-[#4B666B]">Sector 49 Gurugram, Haryana</p>
+                  </div>
+
+                  <div class="bg-white rounded-2xl p-3 border border-[#B9E2D8] space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold text-[#102A2E]">Property structure</span>
+                      <span class="text-[11px] font-bold text-[#0B6E5B]">Edit structure</span>
+                    </div>
+                    <div class="bg-[#F3FBF9] rounded-xl px-3 py-2 text-xs flex items-center justify-between">
+                      <span class="font-bold text-[#102A2E]">Full Building</span>
+                      <span class="text-[11px] text-[#4B666B]">1 rental space type</span>
+                    </div>
+                  </div>
+
+                  <div class="bg-white rounded-2xl p-3 border border-[#B9E2D8] space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold text-[#102A2E]">Rental details</span>
+                      <span class="text-[11px] font-bold text-[#0B6E5B]">Edit rental details</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs pt-1">
+                      <span class="font-semibold text-[#102A2E]">Advant Complex</span>
+                      <span class="font-extrabold text-[#0B6E5B]">₹15,000/month</span>
+                    </div>
+                  </div>
+
+                  <div class="bg-white rounded-2xl p-3 border border-[#B9E2D8] flex items-center justify-between text-xs">
+                    <span class="text-[#4B666B]">Separate charges</span>
+                    <span class="text-[11px] font-bold text-[#0B6E5B]">Edit monthly charges</span>
+                  </div>
+                </div>
+              </div>
+              ${renderWizardFooter(true, 'Finish setup', 'triggerPropertySuccess()', true)}
+            </div>
+          `;
+        } else {
+          vp.innerHTML = `
+            <div class="screen-enter flex flex-col justify-between min-h-[600px] p-5 text-center bg-gradient-to-b from-[#E8F6F3] to-white">
+              <div class="my-auto space-y-4">
+                <div class="float-badge w-16 h-16 rounded-2xl bg-[#0B6E5B] text-white text-3xl flex items-center justify-center mx-auto shadow-lg">✓</div>
+                <div>
+                  <span class="px-2.5 py-1 rounded-full bg-[#E8F6F3] text-[#0B6E5B] text-[11px] font-bold">Property Added</span>
+                  <h2 class="text-xl font-extrabold text-[#102A2E] mt-2">Advant Complex is Live!</h2>
+                  <p class="text-xs text-[#4B666B] mt-1">Sector 49 Gurugram • 5 Floors • ₹15,000/month</p>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-[#B9E2D8] text-left space-y-2 text-xs">
+                  <div class="flex justify-between"><span class="text-[#4B666B]">Rental Structure</span><span class="font-bold text-[#102A2E]">Full Building (5 Floors)</span></div>
+                  <div class="flex justify-between"><span class="text-[#4B666B]">Electricity</span><span class="font-bold text-[#102A2E]">₹10/kWh + ₹100 base</span></div>
+                  <div class="flex justify-between"><span class="text-[#4B666B]">Next Step</span><span class="font-bold text-[#0B6E5B]">Onboard Tenant</span></div>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <button onclick="goToStep(0)" class="w-full py-3 rounded-xl bg-[#0B6E5B] hover:bg-[#085748] text-white text-xs font-bold shadow-md flex items-center justify-center gap-2 transition cursor-pointer">
+                  <span>View Property</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    function triggerPropertySuccess() {
+      showCompletedOverlay = true;
+      renderPhoneScreen(9);
+      renderCalloutArrows(walkthroughSteps[9]);
+    }
+
+    function renderPhoneDots() {
+      const dots = document.getElementById('phoneStepDots');
+      if (!dots) return;
+      dots.innerHTML = walkthroughSteps.map((s, idx) => {
+        const isActive = idx === currentStepIndex;
+        return `
+          <button
+            onclick="goToStep(${idx})"
+            aria-label="Go to step ${idx + 1}"
+            class="h-2 rounded-full transition-all duration-300 cursor-pointer ${isActive ? 'w-6 bg-[#0B6E5B]' : 'w-2 bg-[#9AC8BC] hover:bg-[#0B6E5B]/60'}"
+          ></button>
+        `;
+      }).join('');
+    }
+
+    function renderStep(index) {
+      currentStepIndex = index;
+      showCompletedOverlay = false;
+      const step = walkthroughSteps[index];
+
+      renderPhoneScreen(index);
+      renderCalloutArrows(step);
+      renderPhoneDots();
+    }
+
+    function nextStep() {
+      if (currentStepIndex === walkthroughSteps.length - 1 && !showCompletedOverlay) {
+        triggerPropertySuccess();
+        return;
+      }
+      const nextIdx = (currentStepIndex + 1) % walkthroughSteps.length;
+      renderStep(nextIdx);
+    }
+
+    function prevStep() {
+      const prevIdx = (currentStepIndex - 1 + walkthroughSteps.length) % walkthroughSteps.length;
+      renderStep(prevIdx);
+    }
+
+    function goToStep(index) {
+      renderStep(index);
+      startContinuousLoop();
+    }
+
+    function startContinuousLoop() {
+      if (autoPlayTimer) clearInterval(autoPlayTimer);
+      autoPlayTimer = setInterval(() => {
+        if (!isAutoPlaying) return;
+        nextStep();
+      }, 3200);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderStep(0);
+      startContinuousLoop();
+    });
+  </script>
+</body>
+</html>

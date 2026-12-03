@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nestni — Interactive Rent Tracking Walkthrough</title>
+  <script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.dataset.animationEmbed = 'true';</script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            nestni: {
+              primary: '#0B6E5B',
+              primaryHover: '#085748',
+              blue: '#1E4E8C',
+              mint: '#E8F6F3',
+              mintLight: '#F3FBF9',
+              mintBorder: '#B9E2D8',
+              dark: '#102A2E',
+              muted: '#4B666B',
+              coral: '#FF5A36',
+              amber: '#F59E0B',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F4FAF8;
+      color: #102A2E;
+      overflow-x: hidden;
+    }
+
+    html[data-animation-embed='true'],
+    html[data-animation-embed='true'] body {
+      background-color: transparent !important;
+      overflow: hidden !important;
+      scrollbar-width: none;
+    }
+
+    html[data-animation-embed='true'] #deviceFrame {
+      box-shadow: none !important;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Pulsing highlight ring around active UI target */
+    @keyframes targetPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(255, 90, 54, 0.55), 0 0 0 3px rgba(255, 90, 54, 0.9);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(255, 90, 54, 0), 0 0 0 3px rgba(255, 90, 54, 0.9);
+      }
+    }
+
+    .target-highlight {
+      position: relative;
+      z-index: 20;
+      border-radius: 12px;
+      animation: targetPulse 1.7s infinite ease-in-out;
+      transition: all 0.3s ease;
+    }
+
+    /* Screen transition */
+    @keyframes screenFadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes screenContentReveal {
+      from { transform: translateY(8px); }
+      to { transform: translateY(0); }
+    }
+    .screen-enter {
+      animation: screenFadeSlide 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .screen-enter > :first-child {
+      animation: screenContentReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .screen-enter > :last-child:not(:first-child) {
+      animation: screenContentReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .screen-enter,
+      .screen-enter > :first-child,
+      .screen-enter > :last-child:not(:first-child) {
+        animation: none;
+      }
+    }
+
+    /* Typing caret blink */
+    @keyframes blinkCaret {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .typing-caret::after {
+      content: '|';
+      color: #0B6E5B;
+      font-weight: 700;
+      margin-left: 1px;
+      animation: blinkCaret 0.8s infinite;
+    }
+
+    /* Hide scrollbar inside mobile viewport */
+    .phone-scroll {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .phone-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Celebration badge float */
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .float-badge {
+      animation: floatBadge 2.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-nestni-primary selection:text-white flex items-center justify-center p-4 sm:p-6">
+
+  <!-- Minimal Centered Mobile Walkthrough & Steps Container -->
+  <main class="w-full max-w-2xl mx-auto flex flex-col items-center">
+    <div class="w-full relative overflow-visible flex flex-col items-center">
+
+      <!-- Active Workspace Indicator Pill (Tenant's Workspace vs Owner's Workspace) -->
+      <div id="workspaceBadge" class="mb-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold border shadow-xs transition-all duration-300">
+        <!-- Injected dynamically by JS -->
+      </div>
+
+      <!-- Simulated Mobile Device Frame (Fixed width & height for consistent screen size) -->
+      <div id="deviceFrame" class="relative mx-auto w-[340px] sm:w-[360px] bg-[#E8F6F3] rounded-[2rem] border-[6px] border-[#102A2E] shadow-2xl overflow-visible">
+        <!-- Top Speaker / Camera Notch Bar -->
+        <div class="bg-[#102A2E] h-5 rounded-t-[1.5rem] flex items-center justify-center">
+          <div class="w-16 h-1.5 bg-slate-700 rounded-full"></div>
+        </div>
+
+        <!-- Dynamic UI Screen Viewport (Locked 600px height across all screens) -->
+        <div id="phoneViewport" class="relative bg-[#E8F6F3] h-[600px] overflow-y-auto phone-scroll rounded-b-[1.55rem] flex flex-col justify-between select-none">
+          <!-- Content injected dynamically by JS -->
+        </div>
+
+        <!-- Floating Directional Arrow + Message Layer, aligned to the phone viewport -->
+        <div id="calloutOverlayLayer" class="pointer-events-none absolute z-30 inset-x-0 top-5 bottom-0 overflow-hidden rounded-b-[1.55rem]">
+          <!-- Dynamic directional arrows & labels injected per step -->
+        </div>
+      </div>
+
+      <!-- Bottom Quick Scrub Dots under Phone -->
+      <div class="mt-4 flex items-center justify-center gap-1.5 flex-wrap" id="phoneStepDots">
+        <!-- Dots injected by JS -->
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Complete 5-Screen Rent Tracking Walkthrough Data Model
+     * Screens 1–3: Tenant's Workspace
+     * Screens 4–5: Owner's Workspace
+     */
+    const walkthroughSteps = [
+      {
+        id: 1,
+        workspace: "tenant",
+        shortTitle: "Tenant: Report Payment",
+        arrows: [
+          {
+            targetIndex: 0,
+            placement: { x: 72, y: 45 },
+            curve: 1,
+            label: "Tap 'Report payment'",
+            sub: "Tenant's workspace",
+            tone: "coral"
+          }
+        ]
+      },
+      {
+        id: 2,
+        workspace: "tenant",
+        shortTitle: "Tenant: Payment Method",
+        arrows: [
+          {
+            targetIndex: 0,
+            placement: { x: 50, y: 84 },
+            curve: 1,
+            label: "Choose payment method",
+            sub: "Bank, UPI, Cash or Cheque",
+            tone: "coral"
+          }
+        ]
+      },
+      {
+        id: 3,
+        workspace: "tenant",
+        shortTitle: "Tenant: Send for Review",
+        arrows: [
+          {
+            targetIndex: 0,
+            placement: { x: 25, y: 84 },
+            curve: -1,
+            label: "Fill payment details",
+            sub: "e.g., gave cash to owner",
+            tone: "coral"
+          },
+          {
+            targetIndex: 1,
+            placement: { x: 75, y: 84 },
+            curve: 1,
+            label: "Tap 'Send for review'",
+            sub: "Submits to owner",
+            tone: "emerald"
+          }
+        ]
+      },
+      {
+        id: 4,
+        workspace: "owner",
+        shortTitle: "Owner: Notification & Review",
+        arrows: [
+          {
+            targetIndex: 0,
+            placement: { x: 52, y: 15 },
+            curve: -1,
+            compact: true,
+            label: "Check notification",
+            sub: "Owner's workspace alert",
+            tone: "coral"
+          },
+          {
+            targetIndex: 1,
+            placement: { x: 50, y: 86 },
+            curve: -1,
+            label: "Tap 'Review payments'",
+            sub: "Verify reported rent",
+            tone: "emerald"
+          }
+        ]
+      },
+      {
+        id: 5,
+        workspace: "owner",
+        shortTitle: "Owner: Confirm Received",
+        arrows: [
+          {
+            targetIndex: 0,
+            placement: { x: 64, y: 84 },
+            curve: 1,
+            label: "Tap 'Confirm received'",
+            sub: "Marks ₹5,000 rent paid",
+            tone: "emerald"
+          }
+        ]
+      }
+    ];
+
+    let currentStepIndex = 0;
+    let isAutoPlaying = true;
+    let autoPlayTimer = null;
+    let typingTimer = null;
+    let showConfirmedState = false;
+
+    /**
+     * Updates the workspace indicator badge above the phone frame.
+     */
+    function renderWorkspaceBadge(step) {
+      const badge = document.getElementById('workspaceBadge');
+      if (!badge) return;
+      if (step.workspace === 'tenant') {
+        badge.className = 'mb-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold border shadow-xs transition-all duration-300 bg-[#EEF4FA] text-[#1E4E8C] border-[#B8D0EB]';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#1E4E8C]"></span><span>Tenant's Workspace</span><span class="opacity-70 font-semibold">· Step ${step.id} of 5</span>`;
+      } else {
+        badge.className = 'mb-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold border shadow-xs transition-all duration-300 bg-[#E8F6F3] text-[#0B6E5B] border-[#B9E2D8]';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#0B6E5B]"></span><span>Owner's Workspace</span><span class="opacity-70 font-semibold">· Step ${step.id} of 5</span>`;
+      }
+    }
+
+    /**
+     * Measures an element's resting bounding box relative to #phoneViewport,
+     * completely immune to CSS transform entrance animations.
+     */
+    function getRectRelativeToContainer(el, container) {
+      let left = 0;
+      let top = 0;
+      let cur = el;
+      while (cur && cur !== container) {
+        left += cur.offsetLeft;
+        top += cur.offsetTop;
+        cur = cur.offsetParent;
+      }
+      if (container.contains(el)) {
+        left -= container.scrollLeft;
+        top -= container.scrollTop;
+      }
+      return {
+        left,
+        top,
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        right: left + el.offsetWidth,
+        bottom: top + el.offsetHeight
+      };
+    }
+
+    function getRectCenter(rect) {
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
+
+    /**
+     * Finds the exact intersection point on a rectangle's outer border
+     * facing another point, plus an optional outward pixel margin.
+     */
+    function getRectEdgePoint(rect, toward, outset = 0) {
+      const center = getRectCenter(rect);
+      const dx = toward.x - center.x;
+      const dy = toward.y - center.y;
+      const distance = Math.hypot(dx, dy);
+      if (!distance) return center;
+
+      const xScale = dx ? (rect.width / 2) / Math.abs(dx) : Infinity;
+      const yScale = dy ? (rect.height / 2) / Math.abs(dy) : Infinity;
+      const scale = Math.min(xScale, yScale);
+
+      let x = center.x + dx * scale;
+      let y = center.y + dy * scale;
+
+      if (xScale < yScale) {
+        x += Math.sign(dx) * outset;
+      } else if (yScale < xScale) {
+        y += Math.sign(dy) * outset;
+      } else {
+        x += (dx / distance) * outset;
+        y += (dy / distance) * outset;
+      }
+      return { x, y };
+    }
+
+    /**
+     * Finds the exact point on an oval/ellipse border facing another point,
+     * preventing diagonal gaps on rounded-full pills.
+     */
+    function getEllipseEdgePoint(rect, toward, outset = 0) {
+      const center = getRectCenter(rect);
+      const angle = Math.atan2(toward.y - center.y, toward.x - center.x);
+      const rx = rect.width / 2 + outset;
+      const ry = rect.height / 2 + outset;
+      return {
+        x: center.x + Math.cos(angle) * rx,
+        y: center.y + Math.sin(angle) * ry
+      };
+    }
+
+    /**
+     * Keeps each badge inside the viewport and draws its curved dotted arrow
+     * cleanly from the oval border to the target's outer border.
+     */
+    function positionCalloutArrows() {
+      const viewport = document.getElementById('phoneViewport');
+      const overlay = document.getElementById('calloutOverlayLayer');
+      const svg = overlay && overlay.querySelector('svg');
+      if (!viewport || !overlay || !svg) return;
+
+      const width = overlay.clientWidth;
+      const height = overlay.clientHeight;
+      const callouts = overlay.querySelectorAll('[data-callout-for]');
+
+      callouts.forEach((callout) => {
+        const idx = callout.getAttribute('data-callout-for');
+        const target = viewport.querySelector(`[data-callout-target="${idx}"]`);
+        if (!target) return;
+
+        const placement = JSON.parse(callout.getAttribute('data-placement'));
+        const halfWidth = callout.offsetWidth / 2;
+        const halfHeight = callout.offsetHeight / 2;
+        const centerX = Math.max(halfWidth + 8, Math.min(width - halfWidth - 8, (width * placement.x) / 100));
+        const centerY = Math.max(halfHeight + 8, Math.min(height - halfHeight - 8, (height * placement.y) / 100));
+        callout.style.left = `${centerX}px`;
+        callout.style.top = `${centerY}px`;
+
+        const calloutRect = {
+          left: centerX - halfWidth,
+          top: centerY - halfHeight,
+          width: callout.offsetWidth,
+          height: callout.offsetHeight,
+          right: centerX + halfWidth,
+          bottom: centerY + halfHeight
+        };
+
+        const targetRect = getRectRelativeToContainer(target, viewport);
+        const badgeCenter = getRectCenter(calloutRect);
+        const targetCenter = getRectCenter(targetRect);
+
+        // Tuck start 2px inside the oval so the line emerges seamlessly with zero gap
+        const start = getEllipseEdgePoint(calloutRect, targetCenter, -2);
+        // Land cleanly on the outer edge of the 3px highlight ring
+        const targetOutset = target.classList.contains('target-highlight') ? 4 : 2;
+        const end = getRectEdgePoint(targetRect, badgeCenter, targetOutset);
+
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const length = Math.max(1, Math.hypot(dx, dy));
+        const bow = Math.min(56, length * 0.26) * Number(callout.getAttribute('data-curve'));
+        const controlX = (start.x + end.x) / 2 - (dy / length) * bow;
+        const controlY = (start.y + end.y) / 2 + (dx / length) * bow;
+
+        const tangentX = end.x - controlX;
+        const tangentY = end.y - controlY;
+        const tangentLength = Math.max(1, Math.hypot(tangentX, tangentY));
+        const unitX = tangentX / tangentLength;
+        const unitY = tangentY / tangentLength;
+
+        const headLength = 8;
+        const headAngle = Math.PI / 5;
+        const leftX = end.x - headLength * (unitX * Math.cos(headAngle) - unitY * Math.sin(headAngle));
+        const leftY = end.y - headLength * (unitY * Math.cos(headAngle) + unitX * Math.sin(headAngle));
+        const rightX = end.x - headLength * (unitX * Math.cos(headAngle) + unitY * Math.sin(headAngle));
+        const rightY = end.y - headLength * (unitY * Math.cos(headAngle) - unitX * Math.sin(headAngle));
+
+        const color = callout.getAttribute('data-color');
+        const path = svg.querySelector(`[data-arrow-for="${idx}"]`);
+        const head = svg.querySelector(`[data-arrowhead-for="${idx}"]`);
+
+        if (path) {
+          path.setAttribute('d', `M ${start.x} ${start.y} Q ${controlX} ${controlY} ${end.x} ${end.y}`);
+          path.setAttribute('stroke', color);
+        }
+        if (head) {
+          head.setAttribute('d', `M ${leftX} ${leftY} L ${end.x} ${end.y} L ${rightX} ${rightY}`);
+          head.setAttribute('stroke', color);
+        }
+      });
+    }
+
+    /**
+     * Renders the floating directional arrow callouts and dynamically aligns them to targets.
+     */
+    function renderCalloutArrows(step) {
+      const overlay = document.getElementById('calloutOverlayLayer');
+      if (!overlay) return;
+      if (showConfirmedState || !step.arrows || !step.arrows.length) {
+        overlay.innerHTML = '';
+        return;
+      }
+
+      const callouts = step.arrows.map((a) => {
+        const isCoral = a.tone === 'coral';
+        const color = isCoral ? '#B85626' : '#162C3D';
+        const placement = JSON.stringify(a.placement);
+        const badgeSize = a.compact
+          ? 'w-max max-w-[125px] px-2.5 py-1 text-[9.5px]'
+          : 'w-max max-w-[175px] px-4 py-2 text-[11px]';
+        return `
+          <div data-callout-for="${a.targetIndex}" data-placement='${placement}' data-curve="${a.curve}" data-color="${color}" class="absolute -translate-x-1/2 -translate-y-1/2 ${badgeSize} rounded-full border-2 border-dotted border-white/70 text-center font-bold leading-tight text-white shadow-lg ${isCoral ? 'bg-[#B85626]' : 'bg-[#162C3D]'}">
+            ${a.label}
+          </div>
+        `;
+      }).join('');
+
+      const arrows = step.arrows.map((a) => `
+        <path data-arrow-for="${a.targetIndex}" fill="none" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round"/>
+        <path data-arrowhead-for="${a.targetIndex}" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      `).join('');
+
+      overlay.innerHTML = `
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+          ${arrows}
+        </svg>
+        ${callouts}
+      `;
+      requestAnimationFrame(() => positionCalloutArrows());
+    }
+
+    /**
+     * Simulates live typing inside input fields.
+     */
+    function animateTypingText(elementId, fullText, speed = 48) {
+      if (typingTimer) clearInterval(typingTimer);
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.textContent = '';
+      el.classList.add('typing-caret');
+      let idx = 0;
+      typingTimer = setInterval(() => {
+        if (idx < fullText.length) {
+          el.textContent += fullText.charAt(idx);
+          idx++;
+        } else {
+          clearInterval(typingTimer);
+          el.classList.remove('typing-caret');
+        }
+      }, speed);
+    }
+
+    /**
+     * Renders the Nestni Top App Bar for either Tenant or Owner workspace.
+     */
+    function renderTopBar({ isOwner = false, highlightBell = false, showUnreadDot = false, bellTargetIndex = null } = {}) {
+      const targetAttr = bellTargetIndex !== null ? `data-callout-target="${bellTargetIndex}"` : '';
+      return `
+        <div class="bg-[#E8F6F3] px-4 py-2.5 border-b border-[#CBE7DF] flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            ${isOwner ? `<span class="text-[#4B666B] text-base leading-none">☰</span>` : ''}
+            <div class="flex items-center gap-1.5">
+              <img src="/nestni-logo-light-theme.png" alt="Nestni logo" class="w-6 h-6 object-contain" />
+              <span class="font-display font-extrabold text-base text-[#102A2E]">Nest<span class="text-[#0B6E5B]">ni</span></span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 bg-white px-2.5 py-1 rounded-full border border-[#CBE7DF] shadow-2xs">
+            <button
+              ${targetAttr}
+              onclick="${highlightBell ? 'nextStep()' : ''}"
+              class="relative w-6 h-6 rounded-full flex items-center justify-center text-[#1E4E8C] ${highlightBell ? 'target-highlight bg-[#E8F6F3] cursor-pointer' : ''}"
+              aria-label="Notifications"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0"/>
+              </svg>
+              ${showUnreadDot ? `<span class="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-[#FF5A36] ring-2 ring-white"></span>` : ''}
+            </button>
+            <span class="w-6 h-6 rounded-full ${isOwner ? 'bg-[#0B6E5B]' : 'bg-[#1E4E8C]'} text-white text-[11px] font-bold flex items-center justify-center">
+              ${isOwner ? 'S' : 'O'}
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * Renders the Tenant Bottom Navigation Bar.
+     */
+    function renderTenantBottomNav(activeTab = 'Payments') {
+      const items = [
+        { label: 'Home', icon: '🏠' },
+        { label: 'Payments', icon: '💵' },
+        { label: 'Requests', icon: '🔧' },
+        { label: 'Messages', icon: '💬' },
+        { label: 'Files', icon: '📄' }
+      ];
+      return `
+        <div class="bg-white border-t border-[#CBE7DF] px-2 py-1.5 grid grid-cols-5 gap-1 mt-auto shrink-0">
+          ${items.map(it => {
+            const isActive = it.label === activeTab;
+            return `
+              <div class="flex flex-col items-center justify-center py-1 rounded-xl ${isActive ? 'bg-[#EEF4FA] text-[#1E4E8C] font-bold border border-[#D4E2F2]' : 'text-[#4B666B]'}">
+                <span class="text-xs leading-none">${it.icon}</span>
+                <span class="text-[9px] mt-1 leading-none">${it.label}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    /**
+     * Renders the Owner Bottom Navigation Bar.
+     */
+    function renderOwnerBottomNav(activeTab = 'Home') {
+      const items = [
+        { label: 'Home', icon: '🏠' },
+        { label: 'Properties', icon: '🏢' },
+        { label: 'Plan', icon: '👛' },
+        { label: 'Messages', icon: '💬' }
+      ];
+      return `
+        <div class="bg-white border-t border-[#CBE7DF] px-3 py-1.5 grid grid-cols-4 gap-1 mt-auto shrink-0">
+          ${items.map(it => {
+            const isActive = it.label === activeTab;
+            return `
+              <div class="flex flex-col items-center justify-center py-1 rounded-xl ${isActive ? 'bg-[#E8F6F3] text-[#0B6E5B] font-bold' : 'text-[#4B666B]'}">
+                <span class="text-xs leading-none">${it.icon}</span>
+                <span class="text-[9px] mt-1 leading-none">${it.label}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    /**
+     * Renders each of the 5 Rent Tracking screens inside #phoneViewport (locked to 600px height).
+     */
+    function renderPhoneScreen(index) {
+      const vp = document.getElementById('phoneViewport');
+      if (!vp) return;
+      if (typingTimer) clearInterval(typingTimer);
+      vp.scrollTop = 0;
+
+      // SCREEN 1 (Tenant's Workspace): Payments — Click Report payment
+      if (index === 0) {
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between h-[600px]">
+            <div>
+              ${renderTopBar({ isOwner: false })}
+              <div class="p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-base font-extrabold text-[#102A2E]">Payments</h2>
+                  <span class="text-[#1E4E8C] text-sm font-bold">↻</span>
+                </div>
+
+                <div class="bg-[#F3FBF9] rounded-2xl border border-[#CBE7DF] divide-y divide-[#CBE7DF]">
+                  <div class="px-3 py-2">
+                    <p class="text-[10px] text-[#4B666B]">Charges due</p>
+                    <p class="text-lg font-extrabold text-[#102A2E]">₹5,000</p>
+                  </div>
+                  <div class="px-3 py-2">
+                    <p class="text-[10px] text-[#4B666B]">Security deposit due</p>
+                    <p class="text-lg font-extrabold text-[#102A2E]">₹0</p>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5 pt-0.5">
+                  <h3 class="text-xs font-extrabold text-[#102A2E] border-b border-[#CBE7DF] pb-1">Charges</h3>
+                  <div>
+                    <p class="text-xs font-extrabold text-[#102A2E]">Rent</p>
+                    <p class="text-[10px] text-[#4B666B]">Rent · Due 2 Dec 2026</p>
+                  </div>
+                  <div>
+                    <p class="text-sm font-extrabold text-[#102A2E]">₹5,000 due</p>
+                    <p class="text-[10px] text-[#4B666B]">₹0 paid of ₹5,000</p>
+                  </div>
+                  <div class="flex items-center gap-2 pt-0.5">
+                    <span class="px-2.5 py-1 rounded-full bg-[#FDF3DC] text-[#A16207] text-[10px] font-bold">Due</span>
+                    <button data-callout-target="0" onclick="nextStep()" class="target-highlight px-3.5 py-1.5 rounded-xl bg-white border border-[#B9E2D8] hover:bg-[#F3FBF9] text-xs font-bold text-[#102A2E] shadow-2xs cursor-pointer">
+                      Report payment
+                    </button>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5 pt-0.5">
+                  <h3 class="text-xs font-extrabold text-[#102A2E]">Statement history</h3>
+                  <div class="bg-[#F3FBF9] rounded-2xl border border-[#CBE7DF] divide-y divide-[#CBE7DF] text-xs">
+                    <div class="px-3 py-2 flex items-start justify-between">
+                      <div>
+                        <p class="text-[10px] text-[#4B666B]">2 Dec 2026</p>
+                        <p class="font-extrabold text-[#102A2E] mt-0.5">Rent</p>
+                        <p class="text-[10px] text-[#4B666B]">Monthly account</p>
+                      </div>
+                      <div class="text-right">
+                        <p class="text-[10px] text-[#4B666B]">Charge</p>
+                        <p class="font-extrabold text-[#102A2E]">₹5,000</p>
+                      </div>
+                    </div>
+                    <div class="px-3 py-1.5 flex items-center justify-between text-[11px]">
+                      <div>
+                        <p class="text-[10px] text-[#4B666B]">Payment</p>
+                        <p class="font-bold text-[#102A2E]">₹0</p>
+                      </div>
+                      <div class="text-right">
+                        <p class="text-[10px] text-[#4B666B]">Balance</p>
+                        <p class="font-bold text-[#102A2E]">₹5,000</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderTenantBottomNav()}
+          </div>
+        `;
+      }
+
+      // SCREEN 2 (Tenant's Workspace): Choose Payment Method
+      else if (index === 1) {
+        const methods = ['Bank transfer', 'UPI outside Nestni', 'Cash', 'Cheque'];
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between h-[600px]">
+            <div>
+              ${renderTopBar({ isOwner: false })}
+              <div class="p-3.5 space-y-2.5">
+                <div class="flex items-center gap-2 opacity-80">
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#FDF3DC] text-[#A16207] text-[10px] font-bold">Due</span>
+                  <span class="px-3 py-1 rounded-xl bg-white border border-[#CBE7DF] text-[11px] font-bold text-[#102A2E]">Report payment</span>
+                </div>
+
+                <div class="bg-[#F3FBF9] rounded-2xl border border-[#B9E2D8] p-3.5 space-y-2.5 shadow-sm">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold text-[#102A2E]">Report payment for review</h3>
+                    <span class="text-[#1E4E8C] text-xs font-bold">✕</span>
+                  </div>
+
+                  <p class="text-[11px] text-[#4B666B]">Rent · Remaining ₹5,000</p>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Amount paid (₹) <span class="text-red-500">*</span></label>
+                    <div class="bg-white border border-[#B9E2D8] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#102A2E]">5000.00</div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Method</label>
+                    <div data-callout-target="0" class="target-highlight rounded-xl bg-white border-2 border-[#1E4E8C] overflow-hidden shadow-lg">
+                      <div class="px-3 py-1.5 text-xs font-semibold text-[#102A2E] flex items-center justify-between border-b border-[#CBE7DF]">
+                        <span>Bank transfer</span>
+                        <span>⌄</span>
+                      </div>
+                      <div class="divide-y divide-[#F3FBF9]">
+                        ${methods.map((m, i) => `
+                          <div onclick="nextStep()" class="px-3 py-1.5 text-xs cursor-pointer transition ${
+                            i === 0
+                              ? 'bg-[#BFE3F7] font-semibold text-[#102A2E]'
+                              : 'text-[#102A2E] hover:bg-[#F3FBF9]'
+                          }">
+                            <span>${m}</span>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <p class="text-[10px] text-[#4B666B] leading-snug">
+                    This will be marked paid only after the owner confirms receiving it.
+                  </p>
+
+                  <div class="flex justify-end">
+                    <button onclick="nextStep()" class="px-4 py-2 rounded-xl bg-[#1E4E8C] text-white text-xs font-bold cursor-pointer">
+                      Send for review
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderTenantBottomNav()}
+          </div>
+        `;
+      }
+
+      // SCREEN 3 (Tenant's Workspace): Fill Cash Handover Details & Send for Review
+      else if (index === 2) {
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between h-[600px]">
+            <div>
+              ${renderTopBar({ isOwner: false })}
+              <div class="p-3.5 space-y-2.5">
+                <div class="flex items-center gap-2 opacity-80">
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#FDF3DC] text-[#A16207] text-[10px] font-bold">Due</span>
+                  <span class="px-3 py-1 rounded-xl bg-white border border-[#CBE7DF] text-[11px] font-bold text-[#102A2E]">Report payment</span>
+                </div>
+
+                <div class="bg-[#F3FBF9] rounded-2xl border border-[#B9E2D8] p-3.5 space-y-2.5 shadow-sm">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold text-[#102A2E]">Report payment for review</h3>
+                    <span class="text-[#1E4E8C] text-xs font-bold">✕</span>
+                  </div>
+
+                  <p class="text-[11px] text-[#4B666B]">Rent · Remaining ₹5,000</p>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Amount paid (₹) <span class="text-red-500">*</span></label>
+                    <div class="bg-white border border-[#B9E2D8] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#102A2E]">5000.00</div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Method</label>
+                    <div class="bg-white border border-[#B9E2D8] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#102A2E] flex items-center justify-between">
+                      <span>Cash</span>
+                      <span>⌄</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-[#102A2E] mb-1">Cash handover details <span class="text-red-500">*</span></label>
+                    <div data-callout-target="0" class="target-highlight bg-white border-2 border-[#0B6E5B] rounded-xl px-3 py-2 text-xs font-semibold text-[#102A2E] min-h-[34px] flex items-center">
+                      <span id="typedCashDetails">gave cash to owner</span>
+                    </div>
+                  </div>
+
+                  <p class="text-[10px] text-[#4B666B] leading-snug">
+                    This will be marked paid only after the owner confirms receiving it.
+                  </p>
+
+                  <div class="flex justify-end pt-1">
+                    <button data-callout-target="1" onclick="nextStep()" class="target-highlight px-4 py-2 rounded-xl bg-[#1E4E8C] hover:bg-[#163B6B] text-white text-xs font-bold shadow-sm cursor-pointer">
+                      Send for review
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderTenantBottomNav()}
+          </div>
+        `;
+        animateTypingText('typedCashDetails', 'gave cash to owner', 46);
+      }
+
+      // SCREEN 4 (Owner's Workspace): Check Notification & Click Review payments
+      else if (index === 3) {
+        vp.innerHTML = `
+          <div class="screen-enter flex flex-col justify-between h-[600px]">
+            <div>
+              ${renderTopBar({ isOwner: true, highlightBell: true, showUnreadDot: true, bellTargetIndex: 0 })}
+
+              <!-- Notification Popover Overlay -->
+              <div class="p-3">
+                <div class="bg-white rounded-2xl border border-[#CBE7DF] shadow-xl p-3 space-y-2">
+                  <div class="flex items-center justify-between border-b border-[#E8F6F3] pb-1.5">
+                    <span class="text-xs font-extrabold text-[#102A2E] flex items-center gap-1.5">🔔 Notifications</span>
+                    <div class="flex items-center gap-3 text-[11px] font-bold text-[#0B6E5B]">
+                      <span>Clear all</span>
+                      <span>Done</span>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <span class="inline-block px-2 py-0.5 rounded-full bg-[#FDF3DC] text-[#A16207] text-[10px] font-bold">Finance</span>
+                    <p class="text-xs font-extrabold text-[#102A2E]">Payment awaiting confirmation</p>
+                    <p class="text-[11px] text-[#4B666B] leading-snug">
+                      John Doe reported a payment for Rent. Review receipt before confirming.
+                    </p>
+                    <button data-callout-target="1" onclick="nextStep()" class="target-highlight mt-1 w-full py-2 rounded-xl bg-[#F3FBF9] hover:bg-[#E8F6F3] border border-[#B9E2D8] text-xs font-bold text-[#102A2E] underline underline-offset-2 cursor-pointer">
+                      Review payments
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Background Owner Dashboard Cards -->
+              <div class="px-3.5 pb-2 space-y-2.5 opacity-90">
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="bg-white rounded-2xl p-2.5 border border-[#CBE7DF] space-y-0.5">
+                    <p class="text-[10px] font-semibold text-[#4B666B]">Open tickets</p>
+                    <p class="text-base font-extrabold text-[#C2410C]">3</p>
+                    <span class="inline-block px-1.5 py-0.5 rounded-md bg-[#FEE2E2] text-[#B91C1C] text-[9px] font-bold">Action required</span>
+                  </div>
+                  <div class="bg-white rounded-2xl p-2.5 border border-[#CBE7DF] space-y-0.5">
+                    <p class="text-[10px] font-semibold text-[#4B666B]">Renewals</p>
+                    <p class="text-base font-extrabold text-[#102A2E]">0</p>
+                    <span class="inline-block px-1.5 py-0.5 rounded-md bg-[#E8F6F3] text-[#0B6E5B] text-[9px] font-bold">Up to date</span>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-2.5 border border-[#CBE7DF] space-y-1">
+                  <span class="inline-block px-2 py-0.5 rounded-full bg-[#E8F6F3] text-[#0B6E5B] text-[9px] font-bold">Occupied</span>
+                  <p class="text-xs font-extrabold text-[#102A2E]">Henna Complex</p>
+                  <p class="text-[10px] text-[#4B666B] truncate">1st main road Anandnagar Hebbal, 560024</p>
+                  <div class="grid grid-cols-3 gap-1 pt-0.5 text-[10px]">
+                    <div><p class="text-[#4B666B]">Rent</p><p class="font-bold text-[#102A2E]">₹10,000</p></div>
+                    <div><p class="text-[#4B666B]">Tenant</p><p class="font-bold text-[#102A2E]">John Doe</p></div>
+                    <div><p class="text-[#4B666B]">Yield</p><p class="font-bold text-[#102A2E]">Not leased</p></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderOwnerBottomNav('Home')}
+          </div>
+        `;
+      }
+
+      // SCREEN 5 (Owner's Workspace): Finance — Click Confirm received
+      else if (index === 4) {
+        if (!showConfirmedState) {
+          vp.innerHTML = `
+            <div class="screen-enter flex flex-col justify-between h-[600px]">
+              <div>
+                ${renderTopBar({ isOwner: true })}
+                <div class="p-3.5 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-[#102A2E]">Finance</h2>
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-7 h-7 rounded-xl bg-[#0B6E5B] text-white flex items-center justify-center text-xs">📄</span>
+                      <span class="w-7 h-7 rounded-xl bg-white border border-[#CBE7DF] text-[#0B6E5B] flex items-center justify-center text-xs font-bold">⊕</span>
+                      <span class="w-7 h-7 rounded-xl bg-white border border-[#CBE7DF] text-[#0B6E5B] flex items-center justify-center text-xs font-bold">↓</span>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1">
+                    <h3 class="text-xs font-extrabold text-[#102A2E]">Payments awaiting confirmation</h3>
+                    <div class="text-[11px] space-y-0.5">
+                      <p class="text-xs font-extrabold text-[#102A2E]">₹5,000 · Rent</p>
+                      <p class="text-[#4B666B]">John Doe</p>
+                      <p class="text-[10px] text-[#4B666B]">Henna Complex · Floor 1 / Room 2</p>
+                      <p class="text-[10px] text-[#4B666B]">2/12/2026 · cash · gave cash to owner</p>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-1.5">
+                      <button data-callout-target="0" onclick="triggerPaymentConfirmed()" class="target-highlight px-3.5 py-2 rounded-xl bg-[#0B6E5B] hover:bg-[#085748] text-white text-xs font-bold shadow-sm cursor-pointer">
+                        ✓ Confirm received
+                      </button>
+                      <button class="px-3.5 py-2 rounded-xl bg-white border border-[#CBE7DF] text-xs font-semibold text-[#102A2E]">
+                        ✕ Reject
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2 pt-0.5">
+                    <div class="bg-white rounded-2xl p-2.5 border border-[#CBE7DF]">
+                      <p class="text-[10px] text-[#4B666B]">Collected</p>
+                      <p class="text-sm font-extrabold text-[#102A2E]">INR 1.00L</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-2.5 border border-[#CBE7DF]">
+                      <p class="text-[10px] text-[#4B666B]">Overdue</p>
+                      <p class="text-sm font-extrabold text-[#B91C1C]">INR 25K</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-2.5 border border-[#CBE7DF]">
+                      <p class="text-[10px] text-[#4B666B]">Expenses</p>
+                      <p class="text-sm font-extrabold text-[#102A2E]">INR 0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-2.5 border border-[#CBE7DF]">
+                      <p class="text-[10px] text-[#4B666B]">Net income</p>
+                      <p class="text-sm font-extrabold text-[#102A2E]">INR 1.00L</p>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1 pt-0.5">
+                    <h3 class="text-xs font-extrabold text-[#102A2E]">Charges</h3>
+                    <div class="bg-white rounded-xl p-2.5 border border-[#CBE7DF] flex items-center justify-between text-xs">
+                      <div>
+                        <p class="font-extrabold text-[#102A2E]">Praveen · Rent</p>
+                        <p class="text-[10px] text-[#4B666B]">Henna Complex / Floor 1 / Room 1</p>
+                      </div>
+                      <div class="text-right">
+                        <p class="font-extrabold text-[#102A2E]">₹5,000</p>
+                        <span class="inline-block px-2 py-0.5 rounded-full bg-[#E8F6F3] text-[#0B6E5B] text-[9px] font-bold">Settled</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              ${renderOwnerBottomNav('Home')}
+            </div>
+          `;
+        } else {
+          vp.innerHTML = `
+            <div class="screen-enter flex flex-col justify-between h-[600px] p-5 text-center bg-gradient-to-b from-[#E8F6F3] to-white">
+              <div class="my-auto space-y-4">
+                <div class="float-badge w-16 h-16 rounded-2xl bg-[#0B6E5B] text-white text-3xl flex items-center justify-center mx-auto shadow-lg">✓</div>
+                <div>
+                  <span class="px-2.5 py-1 rounded-full bg-[#E8F6F3] text-[#0B6E5B] text-[11px] font-bold">Payment Confirmed</span>
+                  <h2 class="text-xl font-extrabold text-[#102A2E] mt-2">₹5,000 Rent Settled!</h2>
+                  <p class="text-xs text-[#4B666B] mt-1">John Doe · Henna Complex · Room 2</p>
+                </div>
+              </div>
+              <div>
+                <button onclick="goToStep(0)" class="w-full py-3 rounded-xl bg-[#0B6E5B] hover:bg-[#085748] text-white text-xs font-bold shadow-md transition cursor-pointer">
+                  Done
+                </button>
+              </div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    function triggerPaymentConfirmed() {
+      showConfirmedState = true;
+      renderPhoneScreen(4);
+      renderCalloutArrows(walkthroughSteps[4]);
+    }
+
+    /**
+     * Renders the interactive bottom scrub dots beneath the phone frame.
+     */
+    function renderPhoneDots() {
+      const dots = document.getElementById('phoneStepDots');
+      if (!dots) return;
+      dots.innerHTML = walkthroughSteps.map((s, idx) => {
+        const isActive = idx === currentStepIndex;
+        return `
+          <button
+            onclick="goToStep(${idx})"
+            title="Step ${idx + 1}: ${s.shortTitle}"
+            aria-label="Go to step ${idx + 1}"
+            class="h-2 rounded-full transition-all duration-300 cursor-pointer ${isActive ? 'w-6 bg-[#0B6E5B]' : 'w-2 bg-[#9AC8BC] hover:bg-[#0B6E5B]/60'}"
+          ></button>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Renders the complete state for a given step index.
+     */
+    function renderStep(index) {
+      currentStepIndex = index;
+      showConfirmedState = false;
+      const step = walkthroughSteps[index];
+
+      renderWorkspaceBadge(step);
+      renderPhoneScreen(index);
+      renderCalloutArrows(step);
+      renderPhoneDots();
+    }
+
+    function nextStep() {
+      if (currentStepIndex === walkthroughSteps.length - 1 && !showConfirmedState) {
+        triggerPaymentConfirmed();
+        return;
+      }
+      const nextIdx = (currentStepIndex + 1) % walkthroughSteps.length;
+      renderStep(nextIdx);
+    }
+
+    function prevStep() {
+      const prevIdx = (currentStepIndex - 1 + walkthroughSteps.length) % walkthroughSteps.length;
+      renderStep(prevIdx);
+    }
+
+    function goToStep(index) {
+      renderStep(index);
+      startContinuousLoop();
+    }
+
+    function startContinuousLoop() {
+      if (autoPlayTimer) clearInterval(autoPlayTimer);
+      autoPlayTimer = setInterval(() => {
+        if (!isAutoPlaying) return;
+        nextStep();
+      }, 3200);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderStep(0);
+      startContinuousLoop();
+      window.addEventListener('resize', positionCalloutArrows);
+      document.getElementById('phoneViewport').addEventListener('scroll', positionCalloutArrows);
+    });
+  </script>
+</body>
+</html>
